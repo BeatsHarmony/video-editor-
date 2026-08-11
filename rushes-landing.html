@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rushes — raw footage in, a finished cut out</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#15171C;
+    --ink-soft:#1B1E25;
+    --ink-line: rgba(242,237,228,0.14);
+    --bone:#F2EDE4;
+    --bone-dim:#E6DFCF;
+    --paper:#EAE3D3;
+    --tally:#E23D28;
+    --tally-dark:#9c2a1c;
+    --leader:#E8B33D;
+    --graphite:#9195A0;
+    --graphite-on-bone:#6B675C;
+  }
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--bone);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+  .display{ font-family:'Big Shoulders Display', sans-serif; font-weight:900; text-transform:uppercase; letter-spacing:0.01em; }
+
+  a{ color:inherit; }
+  button{ font-family:inherit; }
+
+  ::selection{ background:var(--tally); color:var(--bone); }
+
+  :focus-visible{
+    outline:2px solid var(--leader);
+    outline-offset:3px;
+  }
+
+  .grain{
+    position:absolute; inset:0; pointer-events:none;
+    opacity:0.05; mix-blend-mode:overlay;
+  }
+
+  .wrap{ max-width:1120px; margin:0 auto; padding:0 28px; }
+
+  /* ---------- NAV ---------- */
+  .nav{
+    position:sticky; top:0; z-index:40;
+    background:rgba(21,23,28,0.86);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--ink-line);
+  }
+  .nav__row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 0;
+  }
+  .nav__logo{ display:flex; align-items:center; gap:10px; font-size:22px; letter-spacing:0.03em; }
+  .nav__dot{
+    width:9px; height:9px; border-radius:50%; background:var(--tally);
+    box-shadow:0 0 0 3px rgba(226,61,40,0.18);
+  }
+  .nav__links{ display:flex; align-items:center; gap:28px; }
+  .nav__link{
+    font-size:14px; color:var(--graphite); text-decoration:none;
+    letter-spacing:0.02em;
+  }
+  .nav__link:hover{ color:var(--bone); }
+  .nav__cta{
+    background:var(--bone); color:var(--ink);
+    border:none; border-radius:3px;
+    padding:10px 18px; font-size:13px; font-weight:600;
+    letter-spacing:0.03em; cursor:pointer;
+  }
+  .nav__cta:hover{ background:var(--leader); }
+  @media (max-width:720px){ .nav__links{ display:none; } }
+
+  /* ---------- HERO ---------- */
+  .hero{ position:relative; padding:76px 0 64px; overflow:hidden; }
+  .hero__eyebrow{
+    display:flex; align-items:center; gap:8px;
+    font-size:12px; letter-spacing:0.16em; color:var(--leader);
+    margin-bottom:22px;
+  }
+  .hero__eyebrow .bar{ width:22px; height:1px; background:var(--leader); }
+  .hero__title{
+    font-size:clamp(42px, 7.2vw, 92px);
+    line-height:0.94;
+    margin:0 0 22px;
+  }
+  .hero__title .accent{ color:var(--tally); }
+  .hero__sub{
+    max-width:520px; font-size:17px; line-height:1.6;
+    color:var(--graphite); margin:0 0 36px;
+  }
+
+  .waitlist{
+    display:flex; gap:10px; max-width:460px; flex-wrap:wrap;
+  }
+  .waitlist input[type=email]{
+    flex:1; min-width:220px;
+    background:var(--ink-soft); border:1px solid var(--ink-line);
+    color:var(--bone); border-radius:3px;
+    padding:14px 16px; font-size:15px; font-family:inherit;
+  }
+  .waitlist input[type=email]::placeholder{ color:#6B6F79; }
+  .waitlist button{
+    background:var(--tally); color:var(--bone); border:none;
+    border-radius:3px; padding:14px 22px; font-size:14px; font-weight:600;
+    letter-spacing:0.02em; cursor:pointer; white-space:nowrap;
+  }
+  .waitlist button:hover{ background:var(--tally-dark); }
+  .waitlist button:disabled{ opacity:0.7; cursor:default; }
+  .waitlist__note{
+    margin-top:12px; font-size:13px; color:var(--graphite);
+  }
+  .waitlist__note.error{ color:var(--tally); }
+  .waitlist__note.success{ color:#8FC08A; }
+  .waitlist__count{
+    margin-top:18px; font-size:13px; color:var(--graphite);
+    display:flex; align-items:center; gap:8px;
+  }
+  .waitlist__count .n{ color:var(--bone); font-weight:600; }
+
+  /* ---------- FILMSTRIP SCRUBBER ---------- */
+  .strip{
+    margin-top:56px; position:relative; user-select:none;
+  }
+  .strip__sprockets{
+    display:flex; justify-content:space-between;
+    padding:0 6px 6px;
+  }
+  .strip__sprockets span{
+    width:8px; height:5px; background:var(--ink-line); border-radius:1px;
+  }
+  .strip__track{
+    position:relative;
+    border:1px solid var(--ink-line);
+    border-radius:4px;
+    overflow:hidden;
+    background:#0F1015;
+  }
+  .strip__frames{
+    display:flex; height:132px;
+  }
+  .frame{
+    flex:1 0 10%; position:relative;
+    border-right:1px solid rgba(0,0,0,0.35);
+  }
+  .frame:last-child{ border-right:none; }
+  .frame__raw{ position:absolute; inset:0; filter:grayscale(0.55) contrast(0.85) brightness(0.8); }
+  .frame__graded{ position:absolute; inset:0; }
+  .frame__graded-wrap{
+    position:absolute; inset:0;
+    clip-path: inset(0 calc(100% - var(--progress, 22%)) 0 0);
+  }
+  .playhead{
+    position:absolute; top:0; bottom:0;
+    left:var(--progress, 22%);
+    width:2px; background:var(--leader);
+    transform:translateX(-1px);
+    pointer-events:none;
+  }
+  .playhead::before{
+    content:''; position:absolute; top:-1px; left:50%;
+    width:0; height:0; transform:translateX(-50%);
+    border-left:6px solid transparent; border-right:6px solid transparent;
+    border-top:8px solid var(--leader);
+  }
+  .strip__scrub{
+    position:absolute; inset:0; width:100%; height:100%;
+    opacity:0; cursor:ew-resize; margin:0;
+  }
+  .strip__readout{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 2px 0; font-size:12px; color:var(--graphite);
+  }
+  .strip__readout .tc{ color:var(--leader); font-size:13px; }
+  .strip__sprockets.bottom{ padding:6px 6px 0; }
+
+  /* ---------- SECTION SHARED ---------- */
+  .section{ padding:88px 0; }
+  .section__eyebrow{
+    display:flex; align-items:center; gap:8px;
+    font-size:12px; letter-spacing:0.16em; margin-bottom:16px;
+  }
+  .section__eyebrow .bar{ width:22px; height:1px; }
+  .section__title{
+    font-size:clamp(30px, 4.4vw, 50px);
+    line-height:1; margin:0 0 48px; max-width:640px;
+  }
+
+  /* how it works (dark) */
+  .scenes{
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:1px;
+    background:var(--ink-line); border:1px solid var(--ink-line); border-radius:4px;
+    overflow:hidden;
+  }
+  .scene{ background:var(--ink); padding:32px 28px; }
+  .scene__tag{
+    font-size:12px; color:var(--leader); margin-bottom:18px; letter-spacing:0.04em;
+  }
+  .scene__head{ font-size:21px; margin:0 0 10px; font-weight:600; }
+  .scene__body{ font-size:14.5px; line-height:1.6; color:var(--graphite); margin:0; }
+  @media (max-width:820px){ .scenes{ grid-template-columns:1fr; } }
+
+  /* light table (light) */
+  .lighttable{ background:var(--bone); color:var(--ink); }
+  .lighttable .section__eyebrow{ color:var(--tally-dark); }
+  .lighttable .section__eyebrow .bar{ background:var(--tally-dark); }
+  .lighttable .section__title{ color:var(--ink); }
+  .features{
+    display:grid; grid-template-columns:repeat(2, 1fr); gap:16px;
+  }
+  .feature{
+    background:var(--paper); border:1px solid rgba(21,23,28,0.12);
+    border-radius:6px; padding:26px;
+    position:relative;
+  }
+  .feature::before{
+    content:''; position:absolute; top:14px; right:14px;
+    width:10px; height:10px; border-radius:50%;
+    background:var(--tally);
+  }
+  .feature__head{ font-size:18px; font-weight:600; margin:0 0 10px; padding-right:24px; }
+  .feature__body{ font-size:14.5px; line-height:1.6; color:var(--graphite-on-bone); margin:0; }
+  @media (max-width:720px){ .features{ grid-template-columns:1fr; } }
+
+  /* final cta */
+  .cta{
+    background:var(--ink-soft); border-top:1px solid var(--ink-line); border-bottom:1px solid var(--ink-line);
+  }
+  .cta__inner{ text-align:left; max-width:640px; }
+  .cta .section__title{ margin-bottom:20px; }
+  .cta__sub{ color:var(--graphite); font-size:16px; margin:0 0 32px; max-width:480px; }
+
+  /* footer */
+  .foot{ padding:40px 0; }
+  .foot__row{
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:16px;
+    font-size:13px; color:var(--graphite);
+  }
+  .foot__logo{ display:flex; align-items:center; gap:8px; font-size:15px; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav__row">
+    <div class="nav__logo display"><span class="nav__dot"></span>Rushes</div>
+    <div class="nav__links">
+      <a class="nav__link" href="#how">How it works</a>
+      <a class="nav__link" href="#features">What you get</a>
+    </div>
+    <button class="nav__cta" onclick="document.getElementById('email').focus({preventScroll:false}); document.getElementById('email').scrollIntoView({behavior:'smooth', block:'center'});">Join waitlist</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero__eyebrow mono"><span class="bar"></span>NOW BOOKING EARLY ACCESS</div>
+    <h1 class="hero__title display">Raw footage in.<br>A finished <span class="accent">cut</span> out.</h1>
+    <p class="hero__sub">Rushes pairs you with a real editor and an AI assist for the grunt work. Upload your clips, get a publish-ready edit back in 24&nbsp;hours &mdash; no timeline to learn.</p>
+
+    <form class="waitlist" id="waitlistForm">
+      <label for="email" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);">Email address</label>
+      <input type="email" id="email" name="email" placeholder="you@studio.com" required autocomplete="email">
+      <button type="submit" id="waitlistBtn">Join the waitlist</button>
+    </form>
+    <p class="waitlist__note mono" id="waitlistNote">We'll only email you when Rushes is ready. No spam, one message.</p>
+    <div class="waitlist__count mono" id="waitlistCount" style="visibility:hidden;">
+      <span class="n" id="waitlistN">0</span>&nbsp;editors already on the list
+    </div>
+
+    <div class="strip">
+      <div class="strip__sprockets" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="strip__track" id="stripTrack">
+        <div class="strip__frames" id="framesRaw">
+          <div class="frame"><div class="frame__raw" style="background:linear-gradient(160deg,#4a5a52,#1f2a26)"></div></div>
+          <div class="frame"><div class="frame__raw" style="background:linear-gradient(160deg,#5c5142,#26221c)"></div></div>
+          <div class="frame"><div class="frame__raw" style="background:linear-gradient(160deg,#41525c,#1b2429)"></div></div>
+          <div class="frame"><div class="frame__raw" style="background:linear-gradient(160deg,#5a4d55,#251f24)"></div></div>
+          <div class="frame"><div class="frame__raw" style="background:linear-gradient(160deg,#4d5745,#20261c)"></div></div>
+          <div class="frame"><div class="frame__raw" style="background:linear-gradient(160deg,#5c463f,#26201d)"></div></div>
+          <div class="frame"><div class="frame__raw" style="background:linear-gradient(160deg,#455659,#1c2426)"></div></div>
+          <div class="frame"><div class="frame__raw" style="background:linear-gradient(160deg,#585047,#241f1c)"></div></div>
+          <div class="frame"><div class="frame__raw" style="background:linear-gradient(160deg,#4a4f5a,#1e2126)"></div></div>
+          <div class="frame"><div class="frame__raw" style="background:linear-gradient(160deg,#57544a,#232120)"></div></div>
+        </div>
+        <div class="frame__graded-wrap" id="gradedWrap">
+          <div class="strip__frames" id="framesGraded">
+            <div class="frame"><div class="frame__graded" style="background:linear-gradient(160deg,#3fae7f,#0d3d2c)"></div></div>
+            <div class="frame"><div class="frame__graded" style="background:linear-gradient(160deg,#e8b33d,#8a5a12)"></div></div>
+            <div class="frame"><div class="frame__graded" style="background:linear-gradient(160deg,#3d90c7,#0e3a55)"></div></div>
+            <div class="frame"><div class="frame__graded" style="background:linear-gradient(160deg,#d4577e,#6e1f37)"></div></div>
+            <div class="frame"><div class="frame__graded" style="background:linear-gradient(160deg,#7fbf4f,#294f13)"></div></div>
+            <div class="frame"><div class="frame__graded" style="background:linear-gradient(160deg,#e2643a,#7a2a13)"></div></div>
+            <div class="frame"><div class="frame__graded" style="background:linear-gradient(160deg,#3fa8ae,#0e4448)"></div></div>
+            <div class="frame"><div class="frame__graded" style="background:linear-gradient(160deg,#e8a53d,#8a5312)"></div></div>
+            <div class="frame"><div class="frame__graded" style="background:linear-gradient(160deg,#6f7fe0,#25297f)"></div></div>
+            <div class="frame"><div class="frame__graded" style="background:linear-gradient(160deg,#e23d28,#7a1a0e)"></div></div>
+          </div>
+        </div>
+        <div class="playhead" id="playhead" aria-hidden="true"></div>
+        <input type="range" min="0" max="100" value="22" step="1" class="strip__scrub" id="scrub" aria-label="Scrub the review timeline to preview a raw clip becoming a graded cut">
+      </div>
+      <div class="strip__sprockets bottom" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="strip__readout">
+        <span>Drag to scrub &mdash; raw on the right, graded on the left</span>
+        <span class="tc mono" id="tcOut">00:01:00:05</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="section__eyebrow mono" style="color:var(--leader);"><span class="bar" style="background:var(--leader);"></span>THE PROCESS</div>
+    <h2 class="section__title display">Three scenes, one release.</h2>
+    <div class="scenes">
+      <div class="scene">
+        <div class="scene__tag mono">SCENE 01</div>
+        <h3 class="scene__head">Upload your rushes</h3>
+        <p class="scene__body">Drop in raw clips, voice notes, b-roll, and any reference cuts you like. Tell us the length, the platform, and the vibe.</p>
+      </div>
+      <div class="scene">
+        <div class="scene__tag mono">SCENE 02</div>
+        <h3 class="scene__head">We cut</h3>
+        <p class="scene__body">An editor pulls selects and builds a rough cut, with AI handling sync, silences, and first-pass captions in the background.</p>
+      </div>
+      <div class="scene">
+        <div class="scene__tag mono">SCENE 03</div>
+        <h3 class="scene__head">Review and release</h3>
+        <p class="scene__body">Leave notes at the exact frame, get a revision same-day, and export in every format your platforms need.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section lighttable" id="features">
+  <div class="wrap">
+    <div class="section__eyebrow mono"><span class="bar"></span>ON THE LIGHT TABLE</div>
+    <h2 class="section__title display">What you actually get.</h2>
+    <div class="features">
+      <div class="feature">
+        <h3 class="feature__head">Timecoded notes</h3>
+        <p class="feature__body">Leave feedback pinned to the exact frame instead of describing a moment in words. Your editor sees precisely what you saw.</p>
+      </div>
+      <div class="feature">
+        <h3 class="feature__head">One cut, every format</h3>
+        <p class="feature__body">A single edit reframed for vertical, square, and widescreen, so one upload covers every platform you post to.</p>
+      </div>
+      <div class="feature">
+        <h3 class="feature__head">Music and caption sync</h3>
+        <p class="feature__body">Beats land on cuts, captions land on speech. Both are handled automatically, then hand-checked before delivery.</p>
+      </div>
+      <div class="feature">
+        <h3 class="feature__head">24&ndash;48 hour turnaround</h3>
+        <p class="feature__body">Real editors, not just a model. You get a rough cut the next day and a locked edit within two rounds of notes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section cta">
+  <div class="wrap cta__inner">
+    <div class="section__eyebrow mono" style="color:var(--tally);"><span class="bar" style="background:var(--tally);"></span>EARLY ACCESS</div>
+    <h2 class="section__title display">Be first on the call sheet.</h2>
+    <p class="cta__sub">We're onboarding a small group of creators and teams before the public launch. Join the waitlist and we'll reach out with an invite.</p>
+    <form class="waitlist" id="waitlistForm2">
+      <label for="email2" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);">Email address</label>
+      <input type="email" id="email2" name="email" placeholder="you@studio.com" required autocomplete="email">
+      <button type="submit" id="waitlistBtn2">Join the waitlist</button>
+    </form>
+    <p class="waitlist__note mono" id="waitlistNote2">We'll only email you when Rushes is ready. No spam, one message.</p>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap foot__row">
+    <div class="foot__logo display"><span class="nav__dot"></span>Rushes</div>
+    <div class="mono">EDIT BAY &middot; EST. 2026</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var scrub = document.getElementById('scrub');
+  var track = document.getElementById('stripTrack');
+  var gradedWrap = document.getElementById('gradedWrap');
+  var playhead = document.getElementById('playhead');
+  var tcOut = document.getElementById('tcOut');
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+
+  function render(val){
+    var pct = val + '%';
+    track.style.setProperty('--progress', pct);
+    gradedWrap.style.setProperty('--progress', pct);
+    playhead.style.setProperty('--progress', pct);
+
+    var totalFrames = 192;
+    var frame = Math.round((val/100) * totalFrames);
+    var seconds = Math.floor(frame/24);
+    var f = frame % 24;
+    var minutes = Math.floor(seconds/60);
+    var s = seconds % 60;
+    tcOut.textContent = '00:' + pad(minutes) + ':' + pad(s) + ':' + pad(f);
+  }
+
+  scrub.addEventListener('input', function(){ render(Number(scrub.value)); });
+  render(Number(scrub.value));
+})();
+
+(function(){
+  var STORAGE_PREFIX = 'waitlist:';
+
+  var forms = [
+    { form: document.getElementById('waitlistForm'), btn: document.getElementById('waitlistBtn'), note: document.getElementById('waitlistNote'), input: document.getElementById('email') },
+    { form: document.getElementById('waitlistForm2'), btn: document.getElementById('waitlistBtn2'), note: document.getElementById('waitlistNote2'), input: document.getElementById('email2') }
+  ];
+
+  var countWrap = document.getElementById('waitlistCount');
+  var countN = document.getElementById('waitlistN');
+
+  function isValidEmail(v){
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  }
+
+  async function refreshCount(){
+    try{
+      var res = await window.storage.list(STORAGE_PREFIX, true);
+      var n = (res && res.keys) ? res.keys.length : 0;
+      countN.textContent = n;
+      if (n > 0) countWrap.style.visibility = 'visible';
+    }catch(e){
+      countWrap.style.visibility = 'hidden';
+    }
+  }
+
+  async function handleSubmit(entry, e){
+    e.preventDefault();
+    var email = entry.input.value.trim();
+
+    if (!isValidEmail(email)){
+      entry.note.textContent = 'That doesn\\'t look like a valid email. Try again.';
+      entry.note.className = 'waitlist__note mono error';
+      return;
+    }
+
+    entry.btn.disabled = true;
+    entry.btn.textContent = 'Joining…';
+
+    try{
+      var key = STORAGE_PREFIX + email.toLowerCase();
+      var already = null;
+      try{ already = await window.storage.get(key, true); }catch(_){ already = null; }
+
+      if (!already){
+        await window.storage.set(key, JSON.stringify({ email: email, joinedAt: new Date().toISOString() }), true);
+      }
+
+      entry.btn.textContent = "You're on the list ✓";
+      entry.note.textContent = already ? "You're already on the list." : "You're in. We'll email you when Rushes is ready.";
+      entry.note.className = 'waitlist__note mono success';
+      entry.input.disabled = true;
+      refreshCount();
+    }catch(err){
+      entry.btn.disabled = false;
+      entry.btn.textContent = 'Join the waitlist';
+      entry.note.textContent = 'Something went wrong saving that. Please try again.';
+      entry.note.className = 'waitlist__note mono error';
+    }
+  }
+
+  forms.forEach(function(entry){
+    entry.form.addEventListener('submit', function(e){ handleSubmit(entry, e); });
+  });
+
+  refreshCount();
+})();
+</script>
+
+</body>
+</html>
